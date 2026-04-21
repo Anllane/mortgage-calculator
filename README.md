@@ -8,7 +8,7 @@
 
 ## Демо
 
-**[Открыть калькулятор →](https://anlane.github.io/mortgage-calculator/)**
+**[Открыть калькулятор →](https://Anllane.github.io/mortgage-calculator/)**
 
 ## Возможности
 
