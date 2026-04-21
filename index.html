@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ипотечный калькулятор</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--primary:#22c55e;--primary-hover:#16a34a;--bg:#ffffff;--card:#f9fafb;--border:#e5e7eb;--text:#111827;--muted:#6b7280;--red:#ef4444;--font:'Inter',sans-serif;--radius:12px}
+body{font-family:var(--font);background:#f3f4f6;display:flex;justify-content:center;padding:40px 16px;color:var(--text)}
+.calc{width:100%;max-width:480px;background:var(--bg);border-radius:20px;box-shadow:0 4px 24px rgba(0,0,0,.08);overflow:hidden}
+.calc-header{background:linear-gradient(135deg,#22c55e,#16a34a);padding:28px 28px 24px;color:#fff}
+.calc-header h2{font-size:22px;font-weight:700;margin-bottom:4px}
+.calc-header p{font-size:13px;opacity:.85}
+.calc-body{padding:24px 28px 28px;display:flex;flex-direction:column;gap:20px}
+
+.field{display:flex;flex-direction:column;gap:6px}
+.field label{font-size:13px;font-weight:600;color:var(--text)}
+.slider-value{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px}
+.slider-value .val{font-size:24px;font-weight:700;color:var(--primary)}
+.slider-value .unit{font-size:14px;color:var(--muted)}
+.slider-value .pct{font-size:13px;color:var(--muted);background:var(--card);padding:2px 8px;border-radius:6px}
+input[type=range]{-webkit-appearance:none;width:100%;height:6px;border-radius:3px;background:#e5e7eb;outline:none}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;border-radius:50%;background:var(--primary);cursor:pointer;box-shadow:0 2px 6px rgba(34,197,94,.3)}
+input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;background:var(--primary);cursor:pointer;border:none}
+.range-labels{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-top:4px}
+
+.options{display:flex;gap:6px;flex-wrap:wrap}
+.opt{padding:10px 14px;border:2px solid var(--border);border-radius:var(--radius);text-align:center;cursor:pointer;transition:all .2s;background:var(--bg);font-size:13px;font-weight:600;flex:1;min-width:50px}
+.opt:hover{border-color:#d1d5db}
+.opt.active{border-color:var(--primary);background:rgba(34,197,94,.06);color:var(--primary)}
+
+.input-row{display:flex;gap:10px;align-items:center}
+.input-field{flex:1;padding:12px 14px;border:2px solid var(--border);border-radius:var(--radius);font-family:var(--font);font-size:15px;font-weight:600;color:var(--text);outline:none;transition:border-color .2s}
+.input-field:focus{border-color:var(--primary)}
+.input-suffix{font-size:14px;color:var(--muted);font-weight:500}
+
+.divider{height:1px;background:var(--border)}
+
+.result{background:linear-gradient(135deg,rgba(34,197,94,.06),rgba(34,197,94,.02));border:1px solid rgba(34,197,94,.15);border-radius:16px;padding:20px;text-align:center}
+.result-label{font-size:12px;color:var(--muted);margin-bottom:4px}
+.result-price{font-size:36px;font-weight:700;color:var(--primary)}
+.result-price small{font-size:16px;color:var(--muted);font-weight:400}
+
+.stats{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-top:12px}
+.stat{background:var(--card);border-radius:var(--radius);padding:14px 12px;text-align:center}
+.stat-val{font-size:16px;font-weight:700;color:var(--text);margin-bottom:2px}
+.stat-val.red{color:var(--red)}
+.stat-label{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px}
+
+.schedule{margin-top:4px}
+.schedule-toggle{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--primary);cursor:pointer;font-weight:600;padding:8px 0}
+.schedule-toggle:hover{text-decoration:underline}
+.schedule-table{display:none;margin-top:8px;border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;max-height:240px;overflow-y:auto}
+.schedule-table.open{display:block}
+.schedule-table table{width:100%;border-collapse:collapse;font-size:12px}
+.schedule-table th{background:var(--card);padding:8px 10px;text-align:left;font-weight:600;position:sticky;top:0}
+.schedule-table td{padding:7px 10px;border-top:1px solid var(--border)}
+
+.btn{width:100%;padding:16px;background:var(--primary);color:#fff;border:none;border-radius:var(--radius);font-family:var(--font);font-size:15px;font-weight:600;cursor:pointer;transition:all .2s}
+.btn:hover{background:var(--primary-hover);transform:translateY(-1px);box-shadow:0 4px 16px rgba(34,197,94,.3)}
+
+@media(max-width:500px){.calc-body{padding:20px}.stats{grid-template-columns:1fr}.options{flex-wrap:wrap}}
+</style>
+</head>
+<body>
+<div class="calc">
+  <div class="calc-header">
+    <h2>Ипотечный калькулятор</h2>
+    <p>Рассчитайте ежемесячный платёж и переплату</p>
+  </div>
+  <div class="calc-body">
+
+    <div class="field">
+      <label>Стоимость квартиры</label>
+      <div class="slider-value">
+        <span class="val" id="price-val">8 500 000</span>
+        <span class="unit">₽</span>
+      </div>
+      <input type="range" id="price" min="1000000" max="30000000" step="100000" value="8500000" oninput="update()">
+      <div class="range-labels"><span>1 млн</span><span>30 млн</span></div>
+    </div>
+
+    <div class="field">
+      <label>Первоначальный взнос</label>
+      <div class="slider-value">
+        <span class="val" id="dp-val">1 700 000</span>
+        <span class="pct" id="dp-pct">20%</span>
+      </div>
+      <input type="range" id="dp" min="0" max="80" value="20" oninput="update()">
+      <div class="range-labels"><span>0%</span><span>80%</span></div>
+    </div>
+
+    <div class="field">
+      <label>Срок ипотеки, лет</label>
+      <div class="options" id="term-options">
+        <div class="opt" data-value="5" onclick="selectTerm(this)">5</div>
+        <div class="opt" data-value="10" onclick="selectTerm(this)">10</div>
+        <div class="opt" data-value="15" onclick="selectTerm(this)">15</div>
+        <div class="opt active" data-value="20" onclick="selectTerm(this)">20</div>
+        <div class="opt" data-value="25" onclick="selectTerm(this)">25</div>
+        <div class="opt" data-value="30" onclick="selectTerm(this)">30</div>
+      </div>
+    </div>
+
+    <div class="field">
+      <label>Процентная ставка</label>
+      <div class="input-row">
+        <input type="number" class="input-field" id="rate" value="16.5" step="0.1" min="1" max="30" oninput="update()">
+        <span class="input-suffix">% годовых</span>
+      </div>
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="result">
+      <div class="result-label">Ежемесячный платёж</div>
+      <div class="result-price" id="monthly">0 <small>₽</small></div>
+    </div>
+
+    <div class="stats">
+      <div class="stat">
+        <div class="stat-val" id="loan-amount">0 ₽</div>
+        <div class="stat-label">Сумма кредита</div>
+      </div>
+      <div class="stat">
+        <div class="stat-val red" id="overpay">0 ₽</div>
+        <div class="stat-label">Переплата</div>
+      </div>
+      <div class="stat">
+        <div class="stat-val" id="total-sum">0 ₽</div>
+        <div class="stat-label">Общая сумма</div>
+      </div>
+    </div>
+
+    <div class="schedule">
+      <div class="schedule-toggle" onclick="toggleSchedule()">📋 Показать график платежей</div>
+      <div class="schedule-table" id="schedule">
+        <table>
+          <thead><tr><th>Год</th><th>Платёж/мес</th><th>Основной</th><th>Проценты</th><th>Остаток</th></tr></thead>
+          <tbody id="schedule-body"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <button class="btn" onclick="this.textContent='✓ Заявка отправлена!';this.style.background='#0ea5e9';setTimeout(()=>{this.textContent='Получить одобрение';this.style.background=''},2500)">Получить одобрение</button>
+  </div>
+</div>
+
+<script>
+function fmt(n){return Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g,' ')}
+function fmtShort(n){
+  if(n>=1e6)return(n/1e6).toFixed(1).replace('.0','')+' млн';
+  if(n>=1e3)return Math.round(n/1e3)+' тыс';
+  return fmt(n);
+}
+
+function selectTerm(el){
+  document.querySelectorAll('#term-options .opt').forEach(o=>o.classList.remove('active'));
+  el.classList.add('active');
+  update();
+}
+
+function getTerm(){
+  const a=document.querySelector('#term-options .opt.active');
+  return a?parseInt(a.dataset.value):20;
+}
+
+function update(){
+  const price=parseInt(document.getElementById('price').value);
+  const dpPct=parseInt(document.getElementById('dp').value);
+  const rate=parseFloat(document.getElementById('rate').value)||16.5;
+  const years=getTerm();
+
+  const dpAmount=Math.round(price*dpPct/100);
+  const loan=price-dpAmount;
+  const months=years*12;
+  const monthlyRate=rate/100/12;
+
+  let monthly;
+  if(monthlyRate===0){
+    monthly=loan/months;
+  } else {
+    monthly=loan*(monthlyRate*Math.pow(1+monthlyRate,months))/(Math.pow(1+monthlyRate,months)-1);
+  }
+
+  const totalPaid=monthly*months;
+  const overpay=totalPaid-loan;
+
+  document.getElementById('price-val').textContent=fmt(price);
+  document.getElementById('dp-val').textContent=fmt(dpAmount);
+  document.getElementById('dp-pct').textContent=dpPct+'%';
+  document.getElementById('monthly').innerHTML=fmt(monthly)+' <small>₽</small>';
+  document.getElementById('loan-amount').textContent=fmtShort(loan)+' ₽';
+  document.getElementById('overpay').textContent=fmtShort(overpay)+' ₽';
+  document.getElementById('total-sum').textContent=fmtShort(totalPaid)+' ₽';
+
+  buildSchedule(loan,monthlyRate,monthly,months);
+}
+
+function buildSchedule(loan,mr,mp,months){
+  const body=document.getElementById('schedule-body');
+  body.innerHTML='';
+  let balance=loan;
+  for(let y=1;y<=months/12;y++){
+    let yearPrincipal=0,yearInterest=0;
+    for(let m=0;m<12&&balance>0;m++){
+      const interest=balance*mr;
+      const principal=Math.min(mp-interest,balance);
+      yearPrincipal+=principal;
+      yearInterest+=interest;
+      balance-=principal;
+    }
+    const tr=document.createElement('tr');
+    tr.innerHTML=`<td>${y}</td><td>${fmt(mp)} ₽</td><td>${fmt(yearPrincipal)} ₽</td><td>${fmt(yearInterest)} ₽</td><td>${fmt(Math.max(0,balance))} ₽</td>`;
+    body.appendChild(tr);
+  }
+}
+
+function toggleSchedule(){
+  document.getElementById('schedule').classList.toggle('open');
+  const t=document.querySelector('.schedule-toggle');
+  t.textContent=document.getElementById('schedule').classList.contains('open')?'📋 Скрыть график':'📋 Показать график платежей';
+}
+
+update();
+</script>
+</body>
+</html>
